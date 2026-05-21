@@ -254,6 +254,7 @@
     <div class="bbar">
       <button class="bbar-btn" id="reset-btn" aria-label="Reiniciar partida"><i class="ti ti-refresh"></i> <span id="lbl-restart">Reiniciar</span></button>
       <span class="bbar-status" id="gst"></span>
+      <span id="wl-indicator" title="Wake Lock" style="font-size:10px;opacity:.5;display:flex;align-items:center;gap:3px;flex-shrink:0;">🔒<span id="wl-label">--</span></span>
     </div>
   </div>
 
@@ -299,6 +300,14 @@ let isPro=false,gamesPlayed=0;
 const AD_EVERY=5;
 let players=[],curTurn=-1,started=false,paused=false,over=false,ticker=null,pendingStart=false;
 let wakeLockSentinel = null; // --- codedog ---
+
+function updateWlIndicator() { // --- codedog ---
+  const el = document.getElementById('wl-label');
+  if (!el) return;
+  if (!('wakeLock' in navigator)) { el.textContent = 'N/A'; return; }
+  el.textContent = wakeLockSentinel ? 'ON' : 'OFF';
+  document.getElementById('wl-indicator').style.opacity = wakeLockSentinel ? '1' : '0.35';
+}
 
 // ── Preço configurável (substituir pelo valor retornado pela Play Store Billing API) ──
 const PRO_PRICE_DISPLAY='R$ 9,90';
@@ -425,14 +434,17 @@ function positionPauseOverlay(){
 
 // --- codedog ---
 async function requestWakeLock() {
-  if (!('wakeLock' in navigator)) return; // navegador não suporta
-  try{
+  if (!('wakeLock' in navigator)) { updateWlIndicator(); return; }
+  try {
     wakeLockSentinel = await navigator.wakeLock.request('screen');
     wakeLockSentinel.addEventListener('release', () => {
       wakeLockSentinel = null;
+      updateWlIndicator();
     });
+    updateWlIndicator();
   } catch (err) {
     console.warn('WakeLock não obtido:', err);
+    updateWlIndicator();
   }
 }
 function releaseWakeLock() {
@@ -440,6 +452,7 @@ function releaseWakeLock() {
     wakeLockSentinel.release();
     wakeLockSentinel = null;
   }
+  updateWlIndicator();
 }
 // --- codedog ---
 
